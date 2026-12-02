@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings, get_settings
+from app.services.vastu_directions import camera_direction_context
 
 logger = logging.getLogger(__name__)
 
@@ -197,8 +198,7 @@ class VastuImageAnalyzer:
             "Vastu-related evidence. Do not reuse any prior score or assume the "
             "image is compliant because it was AI-generated. "
             f"Selected room type: {room_key}. Room-type guideline: {guideline} "
-            f"The camera faces {camera_direction}. This is the viewing "
-            "direction, not the room's location within the home. "
+            f"{camera_direction_context(camera_direction)} "
             f"{location_context}"
             "Assess visible furniture/layout directions only when the camera "
             "bearing and image make them clear; otherwise mark them unknown. "

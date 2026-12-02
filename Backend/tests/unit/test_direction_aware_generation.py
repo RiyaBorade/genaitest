@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from app.routes.design import (
     _average_image_vastu_score,
     _resolve_room_image_url,
+    _save_generated_design,
     get_design,
     generate_design,
 )
@@ -19,7 +20,8 @@ from app.services.ai_engine.intent_prompt_builder import IntentBasedPromptBuilde
 from app.services.demo_design_service import DemoDesignService
 from app.services.ai_engine.stability_img2img_engine import StabilityImageEngine
 from app.services.room_service import room_upload_service
-from app.models import Room, RoomOrientation
+from app.models import Design, DesignImageVastuAnalysis, Room, RoomOrientation
+from app.services.vastu_directions import camera_view_directions
 from app.services.vastu_image_analyzer import VastuImageAnalyzer
 
 
@@ -43,6 +45,9 @@ def test_intent_prompt_uses_camera_direction_without_claiming_a_room_score():
 
     assert "camera is facing south" in prompt
     assert "not the room's location within a floor plan" in prompt
+    assert "image's right side faces west" in prompt
+    assert "its left side faces east" in prompt
+    assert "assuming the heading is accurate and the camera is level" in prompt
     assert "user reports this room is located in the north sector" in prompt
     assert "exact room dimensions" in prompt
     assert "Do not add, remove, resize, or move any architectural feature" in prompt
@@ -54,6 +59,21 @@ def test_intent_prompt_uses_camera_direction_without_claiming_a_room_score():
     assert "Vastu furniture guidance" in prompt
     assert "Customer request: Add a three-seat sofa on the west wall" in prompt
     assert len(prompt) <= 2000
+
+
+def test_camera_heading_maps_visible_image_sides_to_vastu_directions():
+    assert camera_view_directions("north") == {
+        "forward": "north",
+        "right": "east",
+        "behind": "south",
+        "left": "west",
+    }
+    assert camera_view_directions("southeast") == {
+        "forward": "southeast",
+        "right": "southwest",
+        "behind": "northwest",
+        "left": "northeast",
+    }
 
 
 def test_local_upload_urls_use_the_current_backend_port():
@@ -424,6 +444,7 @@ async def test_vastu_image_analyzer_sends_image_and_parses_evidence_based_score(
     assert report["room_location"] == "north"
     assert report["model"] == "gemini-test"
     assert "not the room's location within the home" in requests[0][2]["contents"][0]["parts"][0]["text"]
+    assert "image's right side faces west" in requests[0][2]["contents"][0]["parts"][0]["text"]
     assert "user reports this room is in the north sector" in requests[0][2]["contents"][0]["parts"][0]["text"]
     assert requests[0][2]["contents"][0]["parts"][1]["inline_data"]["data"]
     assert requests[0][1]["x-goog-api-key"] == "test-key"
@@ -468,6 +489,77 @@ def test_vastu_image_analyzer_withholds_score_when_visual_evidence_is_insufficie
 
     assert report["status"] == "insufficient_evidence"
     assert report["score"] is None
+
+
+@pytest.mark.asyncio
+async def test_generated_variations_are_analyzed_and_saved_before_design_returns():
+    assessments = [
+        {
+            "image_index": 1,
+            "status": "analyzed",
+            "score": 72.0,
+            "confidence": 0.8,
+            "summary": "Visible findings were assessed.",
+            "findings": [],
+            "limitations": [],
+            "model": "gemini-2.5-flash",
+        },
+        {
+            "image_index": 2,
+            "status": "insufficient_evidence",
+            "score": None,
+            "confidence": 0.4,
+            "summary": "There is not enough visible evidence.",
+            "findings": [],
+            "limitations": [],
+            "model": "gemini-2.5-flash",
+        },
+    ]
+    request = DesignGenerateRequest(
+        room_id="test-room",
+        style="modern",
+        room_type="living",
+        room_location="north",
+    )
+    result = GenerationResult(
+        success=True,
+        generated_images=[
+            "https://images.example.test/design-1.jpg",
+            "https://images.example.test/design-2.jpg",
+        ],
+    )
+    db = MagicMock()
+
+    with patch(
+        "app.routes.design._analyze_generated_images",
+        new=AsyncMock(return_value=assessments),
+    ) as analyze_images:
+        design_id = await _save_generated_design(
+            db,
+            "test-user",
+            request,
+            result,
+            "https://api.example.test/",
+            "east",
+        )
+
+    analyze_images.assert_awaited_once_with(
+        result.generated_images,
+        "living",
+        "east",
+        "https://api.example.test/",
+        "north",
+    )
+    added_records = [call.args[0] for call in db.add.call_args_list]
+    saved_analyses = [
+        record for record in added_records if isinstance(record, DesignImageVastuAnalysis)
+    ]
+    assert len(saved_analyses) == 2
+    assert [record.assessment for record in saved_analyses] == assessments
+    saved_design = next(record for record in added_records if isinstance(record, Design))
+    assert saved_design.id == design_id
+    assert saved_design.vastu_score == 72.0
+    db.commit.assert_called_once()
 
 
 @pytest.mark.asyncio

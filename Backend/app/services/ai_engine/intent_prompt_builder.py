@@ -11,6 +11,7 @@ Generates detailed, room-specific prompts that adapt based on:
 
 from typing import Dict, List, Optional
 from app.services.ai_engine.base_engine import GenerationRequest
+from app.services.vastu_directions import camera_direction_context
 
 
 class IntentBasedPromptBuilder:
@@ -376,10 +377,7 @@ class IntentBasedPromptBuilder:
             f"Vastu furniture guidance: {self._get_vastu_room_elements(room_type, style, variation)}.",
         ]
         if captured_direction:
-            context_parts.append(
-                f"The camera is facing {captured_direction}; this is the viewing "
-                "direction, not the room's location within a floor plan."
-            )
+            context_parts.append(camera_direction_context(captured_direction))
         if room_location:
             room_guidance = self.VASTU_PRINCIPLES['room_directions'].get(room_type, {})
             preferred_locations = [

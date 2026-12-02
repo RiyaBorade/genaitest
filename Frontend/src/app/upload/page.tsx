@@ -209,6 +209,9 @@ export default function UploadPage() {
               This is the direction you are facing while taking the photo, not where the room is located in your home.
               You&apos;ll select the room&apos;s home location on the next step.
             </p>
+            <p className="mb-4 text-sm text-gray-600">
+              Using the compass is optional. Select a direction manually if you prefer or your device does not provide a compass reading.
+            </p>
             <div className="mb-5 flex flex-wrap gap-3">
               <button
                 type="button"

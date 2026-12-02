@@ -12,27 +12,10 @@ from fastapi import UploadFile, HTTPException, status
 from app.config import get_settings
 from app.models import Room, RoomOrientation
 from app.services.storage import get_storage_service
+from app.services.vastu_directions import VASTU_DIRECTIONS, direction_from_heading
 import logging
 
 logger = logging.getLogger(__name__)
-
-VASTU_DIRECTIONS = (
-    "north",
-    "northeast",
-    "east",
-    "southeast",
-    "south",
-    "southwest",
-    "west",
-    "northwest",
-)
-
-
-def direction_from_heading(heading_degrees: float) -> str:
-    normalized_heading = heading_degrees % 360
-    direction_index = int((normalized_heading + 22.5) // 45) % len(VASTU_DIRECTIONS)
-    return VASTU_DIRECTIONS[direction_index]
-
 
 class RoomUploadService:
     """Service for handling room image uploads with local storage."""

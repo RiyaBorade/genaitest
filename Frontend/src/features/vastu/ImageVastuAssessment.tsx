@@ -8,26 +8,37 @@ export function ImageVastuAssessment({ analysis }: ImageVastuAssessmentProps) {
   if (!analysis) {
     return (
       <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
-        No image-specific Vastu assessment was saved for this variation.
+        No Gemini Vastu assessment was saved for this variation, so it has not been verified.
       </div>
     );
   }
 
+  const statusLabel = {
+    insufficient_evidence: 'Gemini checked · insufficient evidence',
+    not_configured: 'Gemini not configured',
+    failed: 'Gemini analysis failed',
+    analyzed: 'Gemini analysis complete',
+  }[analysis.status];
+
   const scoreMessage = {
-    insufficient_evidence: 'Not enough visible evidence to assign a score.',
-    not_configured: 'Image analysis is not configured on the backend.',
-    failed: 'Image analysis could not be completed.',
+    insufficient_evidence: 'Gemini analyzed this image, but there is not enough visible evidence to assign a score.',
+    not_configured: 'Gemini did not analyze this image. Configure GEMINI_API_KEY on the backend to enable image assessment.',
+    failed: 'Gemini image analysis could not be completed.',
     analyzed: analysis.summary,
   }[analysis.status];
 
   return (
     <section className="rounded-lg bg-[#F8F5EF] p-4 text-left" aria-label={`Vastu assessment for image ${analysis.image_index}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold text-[#1F1F1F]">Image Vastu assessment</h3>
+        <h3 className="font-semibold text-[#1F1F1F]">Gemini Vastu AI assessment</h3>
         {analysis.score !== null && (
           <strong className="text-xl text-[#8A6D2F]">{Math.round(analysis.score)}/100</strong>
         )}
       </div>
+      <p className="mt-1 text-xs font-medium text-gray-600">{statusLabel}</p>
+      {analysis.model && (
+        <p className="mt-1 text-xs text-gray-500">Model: {analysis.model}</p>
+      )}
       <p className="mt-2 text-sm text-gray-700">{scoreMessage}</p>
       {analysis.confidence !== null && (
         <p className="mt-1 text-xs text-gray-600">

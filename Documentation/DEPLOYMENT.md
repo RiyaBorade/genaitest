@@ -67,7 +67,15 @@ available as a manual fallback.
    `uvicorn main:app --host 0.0.0.0 --port $PORT`.
 4. Configure a persistent PostgreSQL `DATABASE_URL`, Firebase Admin
    credentials, and the AI provider credentials required by your chosen engine.
-   Do not use local SQLite or local model weights for a production service.
+For Stability image generation, set `STABLE_DIFFUSION_API_KEY`. For
+image-based Vastu assessment after generation, set `GEMINI_API_KEY`.
+Do not use local SQLite or local model weights for a production service.
+The default Gemini vision model is `gemini-2.5-flash`;
+   override it with `VASTU_VISION_MODEL` only when needed. Keep this key on the
+   backend; never add it to Vercel or a `NEXT_PUBLIC_` variable. Without the
+   key, generated designs still complete, but their assessments report that
+   Gemini is not configured and no Vastu image score is produced. Gemini
+   evaluates each generated variation before the design response is returned.
 5. Set `CORS_ORIGINS` to the deployed frontend origin (for example,
    `https://your-project.vercel.app`). Multiple allowed origins can be
    comma-separated. For local development, include `http://localhost:3000`.

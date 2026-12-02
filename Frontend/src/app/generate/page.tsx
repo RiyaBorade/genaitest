@@ -336,7 +336,7 @@ export default function GeneratePage() {
                         transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                         className="w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-3"
                       />
-                      Generating Design...
+                      Generating image and checking Vastu...
                     </>
                   ) : (
                     <>
@@ -360,7 +360,7 @@ export default function GeneratePage() {
                 Design Generated!
               </h2>
               <p className="text-xl text-gray-600 mb-8 max-w-lg mx-auto">
-                Your design is ready. Each variation is assessed separately from its visible Vastu evidence.
+                Your design is ready. The assessment below shows whether Gemini checked each generated variation and whether it could assign a score from visible evidence.
               </p>
               
               {/* Result Summary */}
@@ -450,7 +450,7 @@ export default function GeneratePage() {
                     </div>
                   )}
                   <div className="space-y-2 text-sm text-gray-600">
-                    <p>Each variation is assessed separately from its generated image.</p>
+                    <p>Gemini Vastu AI assessment runs after image generation and is shown separately for each variation.</p>
                     <p>A single perspective image cannot verify the full floor-plan Vastu layout.</p>
                   </div>
                 </div>
