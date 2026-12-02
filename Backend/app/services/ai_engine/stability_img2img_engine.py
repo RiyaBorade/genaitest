@@ -93,6 +93,7 @@ class StabilityImageEngine(BaseEngine):
                             "ceiling, changed camera angle, changed perspective, "
                             "different room, outdoor or ocean view, empty room, vacant room, "
                             "bare room, no furniture, missing furniture, "
+                            "cropped furniture, furniture cut off by frame, "
                             "unchanged bedding, people, human figures, laundry, "
                             "scattered personal items, temporary clutter"
                         ),

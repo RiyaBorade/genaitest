@@ -39,6 +39,7 @@ export default function UploadPage() {
   const [photoSource, setPhotoSource] = useState<PhotoSource>('upload');
   const [directionSource, setDirectionSource] = useState<DirectionSource>('manual');
   const [manualDirection, setManualDirection] = useState<VastuDirection | ''>('');
+  const [roomLocation, setRoomLocation] = useState<VastuDirection | ''>('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
@@ -149,6 +150,11 @@ export default function UploadPage() {
       window.sessionStorage.setItem('latest_room_id', result.room_id);
       window.sessionStorage.setItem('latest_room_direction', result.direction);
       window.sessionStorage.setItem('latest_room_image_url', result.image_url);
+      if (roomLocation) {
+        window.sessionStorage.setItem('latest_room_location', roomLocation);
+      } else {
+        window.sessionStorage.removeItem('latest_room_location');
+      }
       router.push('/generate');
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Photo upload failed.');
@@ -207,7 +213,7 @@ export default function UploadPage() {
             <h2 className="mb-2 text-lg font-semibold text-[#1F1F1F]">2. Set the direction the camera faces</h2>
             <p className="mb-4 text-sm text-gray-600">
               This is the direction you are facing while taking the photo, not where the room is located in your home.
-              You&apos;ll select the room&apos;s home location on the next step.
+              This direction is saved with your photo and used automatically during generation.
             </p>
             <p className="mb-4 text-sm text-gray-600">
               Using the compass is optional. Select a direction manually if you prefer or your device does not provide a compass reading.
@@ -259,7 +265,34 @@ export default function UploadPage() {
           </section>
 
           <section className="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-lg">
-            <h2 className="mb-2 text-lg font-semibold text-[#1F1F1F]">3. Add your room photo</h2>
+            <label htmlFor="room-location" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
+              3. Optional: where is this room located in your home?
+            </label>
+            <p className="mb-3 text-sm text-gray-600">
+              This is the room&apos;s home zone, not the camera-facing direction. It is optional and used only for extra Vastu context.
+            </p>
+            <select
+              id="room-location"
+              value={roomLocation}
+              onChange={(event) => setRoomLocation(event.target.value as VastuDirection | '')}
+              className="w-full max-w-sm rounded-lg border border-gray-300 bg-white px-3 py-2"
+            >
+              <option value="">Skip home-zone context</option>
+              {directions.map((direction) => (
+                <option key={direction} value={direction}>
+                  {direction.charAt(0).toUpperCase() + direction.slice(1)}
+                </option>
+              ))}
+            </select>
+            {selectedDirection && (
+              <p className="mt-3 text-sm font-medium text-[#8A6D2F]">
+                Saved camera-facing direction: {selectedDirection.charAt(0).toUpperCase() + selectedDirection.slice(1)}
+              </p>
+            )}
+          </section>
+
+          <section className="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-lg">
+            <h2 className="mb-2 text-lg font-semibold text-[#1F1F1F]">4. Add your room photo</h2>
             <p className="mb-4 text-sm text-gray-600">
               You can take the photo first. Select or confirm the camera-facing direction in step 2 before continuing.
             </p>
@@ -351,7 +384,11 @@ export default function UploadPage() {
             </button>
             {isUploading && <RefreshCwIcon className="ml-3 inline h-5 w-5 animate-spin text-[#C6A75E]" />}
             {photo && selectedDirection && !isUploading && (
-              <p className="mt-3 text-sm text-green-700"><CheckIcon className="mr-1 inline h-4 w-4" />Ready · {selectedDirection}</p>
+              <p className="mt-3 text-sm text-green-700">
+                <CheckIcon className="mr-1 inline h-4 w-4" />
+                Ready · camera facing {selectedDirection}
+                {roomLocation ? ` · home zone ${roomLocation}` : ''}
+              </p>
             )}
           </div>
         </div>

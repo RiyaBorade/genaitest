@@ -367,7 +367,7 @@ class IntentBasedPromptBuilder:
         prompt_parts = [
             f"Photorealistic {style} {room_type} redesign.",
             "Keep exact room dimensions, layout, camera viewpoint, crop, walls, ceiling, doors, windows, and built-ins; do not change architecture. Restyle movable contents only.",
-            "Clearly furnish the room, even if it is empty; do not return a near-duplicate. Add the requested pieces and remove people and temporary clutter.",
+            "Clearly furnish the room, even if it is empty; do not return a near-duplicate. Add the requested pieces and remove people and temporary clutter. Keep all required furniture fully visible inside the photo frame; do not crop or hide it.",
             f"Required furniture: {furniture}. Style: {style_details}; walls: {wall_color}; floor: {flooring}.",
             f"{room_intent['atmosphere']}; balanced layout and natural light.",
         ]

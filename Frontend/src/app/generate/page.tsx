@@ -49,6 +49,13 @@ export default function GeneratePage() {
     if (typeof window !== 'undefined') {
       const rid = window.sessionStorage.getItem('latest_room_id');
       setRoomId(rid);
+      const savedRoomLocation = window.sessionStorage.getItem('latest_room_location');
+      if (
+        savedRoomLocation &&
+        ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'].includes(savedRoomLocation)
+      ) {
+        setRoomLocation(savedRoomLocation as VastuDirection);
+      }
       if (!rid) {
         setIsLoadingRoom(false);
         return;
@@ -116,10 +123,6 @@ export default function GeneratePage() {
       return;
     }
     if (!selectedRoom || !selectedStyle) return;
-    if (!roomLocation) {
-      setError("Select the room's location in your home so Vastu guidance can use the correct zone.");
-      return;
-    }
     if (!roomDirection) {
       setError('Room direction is missing. Return to upload and capture or set the compass direction.');
       return;
@@ -132,7 +135,7 @@ export default function GeneratePage() {
         room_id: roomId,
         style: selectedStyle,
         room_type: selectedRoom,
-        room_location: roomLocation,
+        room_location: roomLocation || undefined,
         wall_color: 'white',
         flooring_material: 'hardwood',
         custom_prompt: customPrompt.trim() || undefined,
@@ -189,7 +192,12 @@ export default function GeneratePage() {
                 <p className="text-gray-600">Choose your room type and design style for AI-powered Vastu-optimized designs</p>
                 {roomDirection && (
                   <p className="mt-2 text-sm font-medium text-[#8A6D2F]">
-                    Camera-facing direction: {roomDirection.charAt(0).toUpperCase() + roomDirection.slice(1)}
+                    Camera direction saved from upload: {roomDirection.charAt(0).toUpperCase() + roomDirection.slice(1)}
+                  </p>
+                )}
+                {roomLocation && (
+                  <p className="mt-1 text-sm text-gray-600">
+                    Optional home zone from upload: {roomLocation.charAt(0).toUpperCase() + roomLocation.slice(1)}
                   </p>
                 )}
                 {!isLoadingRoom && !roomDirection && (
@@ -248,29 +256,6 @@ export default function GeneratePage() {
                 </div>
               </motion.div>
 
-              <section className="mb-8">
-                <label htmlFor="room-location" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
-                  Where is this room located in your home?
-                </label>
-                <p className="mb-3 text-sm text-gray-600">
-                  This means the room&apos;s position on your home floor plan, not the direction your camera faces.
-                  Vastu zone guidance uses your answer; the image analysis will separately assess visible features.
-                </p>
-                <select
-                  id="room-location"
-                  value={roomLocation}
-                  onChange={(event) => setRoomLocation(event.target.value as VastuDirection | '')}
-                  className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-sm focus:border-[#C6A75E] focus:outline-none focus:ring-2 focus:ring-[#C6A75E]/20"
-                >
-                  <option value="">Select the room&apos;s home location</option>
-                  {['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'].map((direction) => (
-                    <option key={direction} value={direction}>
-                      {direction.charAt(0).toUpperCase() + direction.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </section>
-
               <div className="mb-8">
                 <label htmlFor="custom-prompt" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
                   Optional: describe what you want
@@ -324,7 +309,7 @@ export default function GeneratePage() {
               >
                 <button
                   onClick={handleGenerate}
-                  disabled={!selectedRoom || !selectedStyle || !roomLocation || !roomDirection || isLoadingRoom || isGenerating}
+                  disabled={!selectedRoom || !selectedStyle || !roomDirection || isLoadingRoom || isGenerating}
                   className="px-8 py-4 bg-[#C6A75E] text-white rounded-xl font-semibold hover:bg-[#B89A4F] transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center mx-auto"
                 >
                   {isLoadingRoom ? (
