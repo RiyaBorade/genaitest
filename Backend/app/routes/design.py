@@ -373,7 +373,7 @@ async def generate_design(
             vastu_score=None,
             vastu_suggestions=None,
             vastu_warnings=None,
-            image_strength=0.55 if use_stability else 0.4,
+            image_strength=0.75 if use_stability else 0.4,
         )
         print(f"GenerationRequest created successfully")
         

@@ -91,7 +91,8 @@ class StabilityImageEngine(BaseEngine):
                             "changed room dimensions, changed floor plan, moved walls, "
                             "new or removed doors, new or removed windows, changed "
                             "ceiling, changed camera angle, changed perspective, "
-                            "different room, outdoor or ocean view, unchanged furnishings, "
+                            "different room, outdoor or ocean view, empty room, vacant room, "
+                            "bare room, no furniture, missing furniture, "
                             "unchanged bedding, people, human figures, laundry, "
                             "scattered personal items, temporary clutter"
                         ),

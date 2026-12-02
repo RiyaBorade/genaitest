@@ -365,12 +365,11 @@ class IntentBasedPromptBuilder:
         style_details = ', '.join(style_profile['furniture'][:2])
 
         prompt_parts = [
-            f"Photorealistic {style} redesign of the uploaded {room_type}.",
-            "Preserve the input photo's exact room dimensions, floor plan, camera position, lens perspective, crop, walls, ceiling, doors, windows, and built-in fixtures.",
-            "Do not add, remove, resize, or move any architectural feature or opening. Change only movable furniture, soft furnishings, lighting, and decor; retain the same room and viewpoint.",
-            "Make the redesign visibly different from the source: replace existing soft furnishings, remove people and temporary clutter, and add coordinated movable decor. Do not return a near-duplicate.",
-            f"Add {furniture}; use {style_details}, {wall_color} walls, {flooring} floor.",
-            f"Create {room_intent['atmosphere']} with balanced layout and natural light.",
+            f"Photorealistic {style} {room_type} redesign.",
+            "Keep exact room dimensions, layout, camera viewpoint, crop, walls, ceiling, doors, windows, and built-ins; do not change architecture. Restyle movable contents only.",
+            "Clearly furnish the room, even if it is empty; do not return a near-duplicate. Add the requested pieces and remove people and temporary clutter.",
+            f"Required furniture: {furniture}. Style: {style_details}; walls: {wall_color}; floor: {flooring}.",
+            f"{room_intent['atmosphere']}; balanced layout and natural light.",
         ]
 
         context_parts = [
@@ -406,8 +405,11 @@ class IntentBasedPromptBuilder:
 
         prompt = ' '.join(prompt_parts)
         if request.custom_prompt and request.custom_prompt.strip():
-            prompt = f"{prompt} Customer request: {request.custom_prompt.strip()}"
-        for context in context_parts:
+            prompt = (
+                f"{prompt} Customer request (must-have): "
+                f"{request.custom_prompt.strip()}"
+            )
+        for context in reversed(context_parts):
             if len(prompt) + len(context) + 1 > 2000:
                 break
             prompt = f"{prompt} {context}"

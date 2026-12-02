@@ -47,17 +47,19 @@ def test_intent_prompt_uses_camera_direction_without_claiming_a_room_score():
     assert "not the room's location within a floor plan" in prompt
     assert "image's right side faces west" in prompt
     assert "its left side faces east" in prompt
-    assert "assuming the heading is accurate and the camera is level" in prompt
+    assert "Assuming the heading is accurate and the camera is level" in prompt
     assert "user reports this room is located in the north sector" in prompt
     assert "exact room dimensions" in prompt
-    assert "Do not add, remove, resize, or move any architectural feature" in prompt
-    assert "Make the redesign visibly different from the source" in prompt
+    assert "do not change architecture" in prompt
+    assert "Clearly furnish the room, even if it is empty" in prompt
+    assert "Required furniture: sofa, coffee table, entertainment center, accent chairs, bookshelves" in prompt
+    assert "Customer request (must-have): Add a three-seat sofa on the west wall" in prompt
     assert "remove people and temporary clutter" in prompt
     assert "HARD CONSTRAINT: match the source photo's exact framing" in prompt
     assert "Current Vastu analysis score" not in prompt
     assert "ideally placed in north" not in prompt
     assert "Vastu furniture guidance" in prompt
-    assert "Customer request: Add a three-seat sofa on the west wall" in prompt
+    assert "Customer request (must-have): Add a three-seat sofa on the west wall" in prompt
     assert len(prompt) <= 2000
 
 
@@ -221,7 +223,9 @@ async def test_stability_engine_posts_room_image_and_vastu_prompt():
     assert calls[0][2]["strength"] == "0.75"
     assert "changed room dimensions" in calls[0][2]["negative_prompt"]
     assert "new or removed windows" in calls[0][2]["negative_prompt"]
-    assert "unchanged furnishings" in calls[0][2]["negative_prompt"]
+    assert "empty room" in calls[0][2]["negative_prompt"]
+    assert "no furniture" in calls[0][2]["negative_prompt"]
+    assert "unchanged furnishings" not in calls[0][2]["negative_prompt"]
     assert "temporary clutter" in calls[0][2]["negative_prompt"]
     assert calls[0][3]["image"][1] == b"uploaded-room"
     assert "southwest" in calls[0][2]["prompt"]
@@ -348,7 +352,7 @@ async def test_generate_design_passes_saved_orientation_and_analysis_to_engine()
     generation_request = engine.generate_img2img.await_args.args[0]
     assert generation_request.room_direction == "south"
     assert generation_request.room_location == "north"
-    assert generation_request.image_strength == 0.55
+    assert generation_request.image_strength == 0.75
     assert generation_request.vastu_score is None
     assert generation_request.vastu_suggestions is None
     assert generation_request.vastu_warnings is None
