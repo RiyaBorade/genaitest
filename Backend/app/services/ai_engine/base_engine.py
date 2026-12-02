@@ -55,6 +55,7 @@ class GenerationRequest:
     guidance_scale: float = 7.0
     resolution: Tuple[int, int] = (512, 512)
     seeds: Optional[List[int]] = None
+    color_scheme: Optional[str] = None
 
 
 @dataclass

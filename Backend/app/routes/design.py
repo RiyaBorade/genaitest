@@ -367,6 +367,7 @@ async def generate_design(
             furniture_style=request.style.lower(),
             wall_color=request.wall_color.lower(),
             flooring_material=request.flooring_material.lower(),
+            color_scheme=request.color_scheme,
             room_direction=room_direction,
             room_location=request.room_location,
             custom_prompt=request.custom_prompt,

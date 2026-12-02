@@ -23,11 +23,12 @@ class DesignCustomizationRequest(BaseModel):
 
 class DesignGenerateRequest(BaseModel):
     room_id: str
-    style: str
+    style: str = Field(..., max_length=100)
     room_type: Optional[str] = "living"
     budget: Optional[float] = None
     wall_color: Optional[str] = "white"
     flooring_material: Optional[str] = "hardwood"
+    color_scheme: Optional[str] = Field(None, max_length=120)
     custom_prompt: Optional[str] = Field(None, max_length=500)
     room_location: Optional[VastuDirection] = None
 

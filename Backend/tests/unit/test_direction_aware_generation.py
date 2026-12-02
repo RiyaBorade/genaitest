@@ -33,6 +33,7 @@ def test_intent_prompt_uses_camera_direction_without_claiming_a_room_score():
         furniture_style="modern",
         wall_color="white",
         flooring_material="hardwood",
+        color_scheme="terracotta, sage green, and cream",
         room_direction="south",
         room_location="north",
         custom_prompt="Add a three-seat sofa on the west wall",
@@ -49,18 +50,22 @@ def test_intent_prompt_uses_camera_direction_without_claiming_a_room_score():
     assert "its left side faces east" in prompt
     assert "Assuming the heading is accurate and the camera is level" in prompt
     assert "user reports this room is located in the north sector" in prompt
-    assert "exact room dimensions" in prompt
-    assert "do not change architecture" in prompt
-    assert "Clearly furnish the room, even if it is empty" in prompt
-    assert "Keep all required furniture fully visible inside the photo frame" in prompt
+    assert "Preserve architecture and photo view: dimensions" in prompt
+    assert "Preserve architecture" in prompt
+    assert "Furnish even empty rooms" in prompt
+    assert "Keep key furniture fully visible" in prompt
     assert "Required furniture: sofa, coffee table, entertainment center, accent chairs, bookshelves" in prompt
-    assert "Customer request (must-have): Add a three-seat sofa on the west wall" in prompt
+    assert "User-selected design style (must follow): modern" in prompt
+    assert "User-selected color scheme (must follow across wall treatments, finishes, fabrics, and decor): terracotta, sage green, and cream." in prompt
+    assert "This palette takes priority over generic style colors." in prompt
+    assert "Redesign the whole visible interior:" in prompt
+    assert "User's complete interior-design requirements (must-have; follow over generic style suggestions): Add a three-seat sofa on the west wall" in prompt
     assert "remove people and temporary clutter" in prompt
     assert "HARD CONSTRAINT: match the source photo's exact framing" in prompt
     assert "Current Vastu analysis score" not in prompt
     assert "ideally placed in north" not in prompt
     assert "Vastu furniture guidance" in prompt
-    assert "Customer request (must-have): Add a three-seat sofa on the west wall" in prompt
+    assert "User's complete interior-design requirements (must-have; follow over generic style suggestions): Add a three-seat sofa on the west wall" in prompt
     assert len(prompt) <= 2000
 
 
@@ -71,6 +76,22 @@ def test_camera_heading_maps_visible_image_sides_to_vastu_directions():
         "behind": "south",
         "left": "west",
     }
+
+
+def test_custom_design_style_is_not_replaced_with_modern_style():
+    request = GenerationRequest(
+        primary_image=b"room",
+        room_images={},
+        room_type="living",
+        furniture_style="art deco",
+        wall_color="white",
+        flooring_material="hardwood",
+    )
+
+    prompt = IntentBasedPromptBuilder().build_intent_prompt(request)
+
+    assert "User-selected design style (must follow): art deco" in prompt
+    assert "follow the user-named style faithfully without substituting another style" in prompt
     assert camera_view_directions("southeast") == {
         "forward": "southeast",
         "right": "southwest",
@@ -328,6 +349,7 @@ async def test_generate_design_passes_saved_orientation_and_analysis_to_engine()
         style="modern",
         room_type="living",
         room_location="north",
+        color_scheme="terracotta and sage",
         wall_color="white",
         flooring_material="hardwood",
         custom_prompt="Add a three-seat sofa on the west wall",
@@ -354,6 +376,7 @@ async def test_generate_design_passes_saved_orientation_and_analysis_to_engine()
     generation_request = engine.generate_img2img.await_args.args[0]
     assert generation_request.room_direction == "south"
     assert generation_request.room_location == "north"
+    assert generation_request.color_scheme == "terracotta and sage"
     assert generation_request.image_strength == 0.75
     assert generation_request.vastu_score is None
     assert generation_request.vastu_suggestions is None

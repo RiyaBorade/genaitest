@@ -278,6 +278,14 @@ class IntentBasedPromptBuilder:
             'lighting': ['chandeliers', 'sconces', 'table lamps with fabric shades'],
             'texture': ['plush upholstery', 'drapery', 'patterned rugs', 'textured walls']
         },
+        'traditional_indian': {
+            'philosophy': 'Indian craftsmanship, warm hospitality, and traditional detailing',
+            'materials': ['carved teak', 'brass', 'handwoven textiles', 'stone'],
+            'colors': ['saffron and earthy reds', 'indigo and jewel tones', 'warm neutrals'],
+            'furniture': ['carved wood', 'rich upholstery', 'traditional Indian forms'],
+            'lighting': ['brass lanterns', 'warm layered lighting', 'decorative pendants'],
+            'texture': ['block prints', 'woven fabrics', 'carved details', 'layered textiles']
+        },
         'scandinavian': {
             'philosophy': 'hygge comfort, functional simplicity, natural elements',
             'materials': ['light woods', 'wool', 'linen', 'natural fibers', 'ceramics'],
@@ -356,25 +364,43 @@ class IntentBasedPromptBuilder:
         style = request.furniture_style or 'modern'
         wall_color = request.wall_color or 'white'
         flooring = request.flooring_material or 'hardwood'
+        color_scheme = request.color_scheme.strip() if request.color_scheme else None
 
         captured_direction = request.room_direction.lower().strip() if request.room_direction else None
         room_location = request.room_location.lower().strip() if request.room_location else None
         room_intent = self.ROOM_INTENTS.get(room_type, self.ROOM_INTENTS['living'])
-        style_profile = self.STYLE_PROFILES.get(style, self.STYLE_PROFILES['modern'])
+        style_profile = self.STYLE_PROFILES.get(style)
         furniture = ', '.join(room_intent['key_elements'][:5])
-        style_details = ', '.join(style_profile['furniture'][:2])
+        style_details = (
+            ', '.join(
+                [
+                    style_profile['philosophy'],
+                    style_profile['materials'][0],
+                    style_profile['colors'][0],
+                    style_profile['lighting'][0],
+                ]
+            )
+            if style_profile
+            else "follow the user-named style faithfully without substituting another style"
+        )
 
         prompt_parts = [
-            f"Photorealistic {style} {room_type} redesign.",
-            "Keep exact room dimensions, layout, camera viewpoint, crop, walls, ceiling, doors, windows, and built-ins; do not change architecture. Restyle movable contents only.",
-            "Clearly furnish the room, even if it is empty; do not return a near-duplicate. Add the requested pieces and remove people and temporary clutter. Keep all required furniture fully visible inside the photo frame; do not crop or hide it.",
-            f"Required furniture: {furniture}. Style: {style_details}; walls: {wall_color}; floor: {flooring}.",
+            f"Photorealistic complete {style} {room_type} interior redesign.",
+            "Preserve architecture and photo view: dimensions, layout, walls, ceiling, openings, built-ins, camera, and crop. Change movable interior items only.",
+            "Redesign the whole visible interior: wall treatment, curtains, rugs, lighting, artwork, textiles, and decor must match the selected style. Furnish even empty rooms; remove people and temporary clutter. Keep key furniture fully visible.",
+            f"Required furniture: {furniture}. User-selected design style (must follow): {style} ({style_details}). Floor: {flooring}.",
             f"{room_intent['atmosphere']}; balanced layout and natural light.",
         ]
+        if color_scheme:
+            prompt_parts.append(
+                f"User-selected color scheme (must follow across wall treatments, "
+                f"finishes, fabrics, and decor): {color_scheme}. This palette takes "
+                "priority over generic style colors."
+            )
+        else:
+            prompt_parts.append(f"Use {wall_color} walls.")
 
-        context_parts = [
-            f"Vastu furniture guidance: {self._get_vastu_room_elements(room_type, style, variation)}.",
-        ]
+        context_parts = []
         if captured_direction:
             context_parts.append(camera_direction_context(captured_direction))
         if room_location:
@@ -403,21 +429,29 @@ class IntentBasedPromptBuilder:
                 "viewpoint."
             )
 
+        context_parts.append(
+            f"Vastu furniture guidance: {self._get_vastu_room_elements(room_type, style, variation)}."
+        )
+
         prompt = ' '.join(prompt_parts)
         if request.custom_prompt and request.custom_prompt.strip():
             prompt = (
-                f"{prompt} Customer request (must-have): "
+                f"{prompt} User's complete interior-design requirements (must-have; "
+                "follow over generic style suggestions): "
                 f"{request.custom_prompt.strip()}"
             )
-        for context in reversed(context_parts):
-            if len(prompt) + len(context) + 1 > 2000:
-                break
-            prompt = f"{prompt} {context}"
         preservation_constraint = (
             "HARD CONSTRAINT: match the source photo's exact framing, room "
             "dimensions, ceiling, openings, and built-ins; add no architecture "
             "or exterior views. Restyle movable contents only."
         )
+        for context in context_parts:
+            if (
+                len(prompt) + len(context) + len(preservation_constraint) + 2
+                > 2000
+            ):
+                continue
+            prompt = f"{prompt} {context}"
         if len(prompt) + len(preservation_constraint) + 1 <= 2000:
             prompt = f"{prompt} {preservation_constraint}"
         return prompt

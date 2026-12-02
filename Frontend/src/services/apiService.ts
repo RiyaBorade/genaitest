@@ -69,6 +69,7 @@ export interface GenerateRequest {
   budget?: number;
   wall_color?: string;
   flooring_material?: string;
+  color_scheme?: string;
   custom_prompt?: string;
 }
 

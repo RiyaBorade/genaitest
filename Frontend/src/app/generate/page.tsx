@@ -32,6 +32,8 @@ export default function GeneratePage() {
   const [roomDirection, setRoomDirection] = useState<VastuDirection | null>(null);
   const [roomImageUrl, setRoomImageUrl] = useState<string | null>(null);
   const [customPrompt, setCustomPrompt] = useState('');
+  const [colorScheme, setColorScheme] = useState('');
+  const [customStyle, setCustomStyle] = useState('');
   const [isLoadingRoom, setIsLoadingRoom] = useState(true);
   const [designId, setDesignId] = useState<string | null>(null);
   const [generatedDesign, setGeneratedDesign] = useState<Design | null>(null);
@@ -108,12 +110,24 @@ export default function GeneratePage() {
 
   const designStyles = [
     { id: 'modern', label: 'Modern Minimalist', color: '#1F1F1F' },
-    { id: 'traditional', label: 'Traditional Indian', color: '#C6A75E' },
+    { id: 'traditional_indian', label: 'Traditional Indian', color: '#C6A75E' },
     { id: 'scandinavian', label: 'Scandinavian', color: '#3B82F6' },
     { id: 'bohemian', label: 'Bohemian', color: '#F59E0B' },
     { id: 'industrial', label: 'Industrial', color: '#6B7280' },
     { id: 'coastal', label: 'Coastal', color: '#10B981' },
+    { id: 'custom', label: 'Custom style', color: '#8B5CF6' },
   ];
+
+  const colorSchemes = [
+    'Warm neutrals: ivory, sand, and walnut',
+    'Earthy: terracotta, sage green, and cream',
+    'Indian festive: saffron, indigo, and warm white',
+    'Calm: sage green, ivory, and natural oak',
+    'Elegant: navy, brass, and soft beige',
+    'Soft: blush pink, cream, and muted rose',
+    'Monochrome: charcoal, white, and gray',
+  ];
+  const displayedStyle = selectedStyle === 'custom' ? customStyle.trim() : selectedStyle;
 
   const handleGenerate = async () => {
     setError(null);
@@ -122,7 +136,7 @@ export default function GeneratePage() {
       router.push('/upload');
       return;
     }
-    if (!selectedRoom || !selectedStyle) return;
+    if (!selectedRoom || !selectedStyle || (selectedStyle === 'custom' && !customStyle.trim())) return;
     if (!roomDirection) {
       setError('Room direction is missing. Return to upload and capture or set the compass direction.');
       return;
@@ -133,11 +147,12 @@ export default function GeneratePage() {
 
       const genResp = await designService.generateDesign({
         room_id: roomId,
-        style: selectedStyle,
+        style: selectedStyle === 'custom' ? customStyle.trim() : selectedStyle,
         room_type: selectedRoom,
         room_location: roomLocation || undefined,
         wall_color: 'white',
         flooring_material: 'hardwood',
+        color_scheme: colorScheme.trim() || undefined,
         custom_prompt: customPrompt.trim() || undefined,
       });
 
@@ -258,18 +273,21 @@ export default function GeneratePage() {
 
               <div className="mb-8">
                 <label htmlFor="custom-prompt" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
-                  Optional: describe what you want
+                  Optional: describe the complete interior you want
                 </label>
+                <p className="mb-3 text-sm text-gray-600">
+                  Include finishes, wall treatment, curtains, rugs, lighting, decor, and furniture. Your choices below and your instructions guide the redesign.
+                </p>
                 <textarea
                   id="custom-prompt"
                   value={customPrompt}
-                  onChange={(event) => setCustomPrompt(event.target.value.slice(0, 500))}
-                  maxLength={500}
+                  onChange={(event) => setCustomPrompt(event.target.value.slice(0, 350))}
+                  maxLength={350}
                   rows={4}
-                  placeholder="For example: Add a three-seat sofa along the west wall, a reading chair near the window, and warm terracotta accents."
+                  placeholder="For example: Create a complete warm Indian-style interior with terracotta walls, carved wooden details, brass lamps, patterned curtains, a rug, wall art, and a three-seat sofa."
                   className="w-full rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-sm focus:border-[#C6A75E] focus:outline-none focus:ring-2 focus:ring-[#C6A75E]/20"
                 />
-                <p className="mt-2 text-right text-xs text-gray-500">{customPrompt.length}/500</p>
+                <p className="mt-2 text-right text-xs text-gray-500">{customPrompt.length}/350</p>
               </div>
 
               {/* Design Style Selection */}
@@ -300,6 +318,43 @@ export default function GeneratePage() {
                 </div>
               </motion.div>
 
+              {selectedStyle === 'custom' && (
+                <div className="mb-8">
+                  <label htmlFor="custom-style" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
+                    Describe your design style
+                  </label>
+                  <input
+                    id="custom-style"
+                    value={customStyle}
+                    onChange={(event) => setCustomStyle(event.target.value.slice(0, 100))}
+                    maxLength={100}
+                    placeholder="For example: Art Deco, Japandi, or contemporary Indian"
+                    className="w-full rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-sm focus:border-[#C6A75E] focus:outline-none focus:ring-2 focus:ring-[#C6A75E]/20"
+                  />
+                </div>
+              )}
+
+              <div className="mb-8">
+                <label htmlFor="color-scheme" className="mb-2 block text-lg font-semibold text-[#1F1F1F]">
+                  Optional: choose or enter a color scheme
+                </label>
+                <p className="mb-3 text-sm text-gray-600">
+                  Pick a palette or type your own. The selected palette will guide the room&apos;s finishes, textiles, and decor.
+                </p>
+                <input
+                  id="color-scheme"
+                  list="color-scheme-options"
+                  value={colorScheme}
+                  onChange={(event) => setColorScheme(event.target.value.slice(0, 120))}
+                  maxLength={120}
+                  placeholder="e.g. olive green, cream, and antique brass"
+                  className="w-full rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-sm focus:border-[#C6A75E] focus:outline-none focus:ring-2 focus:ring-[#C6A75E]/20"
+                />
+                <datalist id="color-scheme-options">
+                  {colorSchemes.map((scheme) => <option key={scheme} value={scheme} />)}
+                </datalist>
+              </div>
+
               {/* Generate Button */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -309,7 +364,7 @@ export default function GeneratePage() {
               >
                 <button
                   onClick={handleGenerate}
-                  disabled={!selectedRoom || !selectedStyle || !roomDirection || isLoadingRoom || isGenerating}
+                  disabled={!selectedRoom || !selectedStyle || (selectedStyle === 'custom' && !customStyle.trim()) || !roomDirection || isLoadingRoom || isGenerating}
                   className="px-8 py-4 bg-[#C6A75E] text-white rounded-xl font-semibold hover:bg-[#B89A4F] transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center mx-auto"
                 >
                   {isLoadingRoom ? (
@@ -366,7 +421,7 @@ export default function GeneratePage() {
                         <>
                           <img
                             src={generatedDesign.image_1_url}
-                            alt={`${selectedStyle} ${selectedRoom} redesign`}
+                            alt={`${displayedStyle} ${selectedRoom} redesign`}
                             className="w-full rounded-xl bg-[#F4EFE6] object-contain"
                           />
                           <ImageVastuAssessment analysis={getImageAssessment(1)} />
@@ -383,7 +438,7 @@ export default function GeneratePage() {
                     <figcaption className="mb-2 font-semibold text-[#1F1F1F]">After · AI redesign</figcaption>
                     <img
                       src={generatedDesign.image_1_url}
-                      alt={`${selectedStyle} ${selectedRoom} redesign`}
+                      alt={`${displayedStyle} ${selectedRoom} redesign`}
                       className="max-h-[520px] w-full rounded-xl bg-[#F4EFE6] object-contain"
                     />
                     <ImageVastuAssessment analysis={getImageAssessment(1)} />
@@ -406,7 +461,7 @@ export default function GeneratePage() {
                           <figcaption className="mb-2 font-semibold text-[#1F1F1F]">Alternative {imageIndex - 1}</figcaption>
                           <img
                             src={imageUrl}
-                            alt={`${selectedStyle} ${selectedRoom} alternative ${imageIndex - 1}`}
+                            alt={`${displayedStyle} ${selectedRoom} alternative ${imageIndex - 1}`}
                             className="w-full rounded-xl bg-[#F4EFE6] object-contain"
                           />
                           <ImageVastuAssessment analysis={getImageAssessment(imageIndex)} />
@@ -416,7 +471,7 @@ export default function GeneratePage() {
                 )}
                 <div className="text-left">
                   <h3 className="text-xl font-bold text-[#1F1F1F] mb-2">
-                    {selectedStyle.charAt(0).toUpperCase() + selectedStyle.slice(1)} {selectedRoom.charAt(0).toUpperCase() + selectedRoom.slice(1)}
+                    {displayedStyle.charAt(0).toUpperCase() + displayedStyle.slice(1)} {selectedRoom.charAt(0).toUpperCase() + selectedRoom.slice(1)}
                   </h3>
                   {designId && (
                     <p className="text-sm text-gray-500 mb-3">Design ID: {designId}</p>

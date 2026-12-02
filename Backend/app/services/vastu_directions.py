@@ -38,10 +38,10 @@ def camera_direction_context(camera_direction: str) -> str:
     """Describe the approximate cardinal orientation of a room photo."""
     directions = camera_view_directions(camera_direction)
     return (
-        f"The camera is facing {directions['forward']}; this is the viewing "
-        "direction, not the room's location within a floor plan. Assuming the "
-        "heading is accurate and the camera is level, the image's right side "
-        f"faces {directions['right']}, its left side faces {directions['left']}, "
-        f"and behind the camera is {directions['behind']}. Treat these as "
-        "approximate orientation cues; do not infer unseen room features."
+        f"The camera is facing {directions['forward']}; this is viewing direction, "
+        "not the room's location within a floor plan. Assuming the heading is "
+        f"accurate and the camera is level, the image's right side faces "
+        f"{directions['right']}, its left side faces {directions['left']}, "
+        f"and behind camera is {directions['behind']}. Approximate cues only; "
+        "do not infer unseen features."
     )
